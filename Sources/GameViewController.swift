@@ -2711,3 +2711,317 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
     @objc private func onSensChanged(_ s: UISlider) { hudConfig.sensitivity = s.value; hudConfig.save() }
     @objc private func onAutoFireToggle(_ s: UISwitch) { hudConfig.autoFire = s.isOn; hudConfig.save() }
 }
+
+// Panel 2: Crosshair & Aim
+        let cRow = UIStackView(); cRow.spacing = 6; cRow.alignment = .center
+        for hex in kCrosshairColors {
+            let b = UIButton(type: .system); b.tag = hex; b.backgroundColor = UIColor(hex: hex); b.layer.cornerRadius = 11; b.layer.borderWidth = 2
+            b.widthAnchor.constraint(equalToConstant: 22).isActive = true; b.heightAnchor.constraint(equalToConstant: 22).isActive = true
+            b.addTarget(self, action: #selector(onChColor(_:)), for: .touchUpInside); cRow.addArrangedSubview(b); edColorBtns[hex] = b
+        }
+        edDotBtn.titleLabel?.font = .systemFont(ofSize: 10, weight: .bold); edDotBtn.layer.cornerRadius = 5; edDotBtn.contentEdgeInsets = UIEdgeInsets(top: 4, left: 8, bottom: 4, right: 8); edDotBtn.addTarget(self, action: #selector(onChDot), for: .touchUpInside)
+        edAutoBtn.titleLabel?.font = .systemFont(ofSize: 10, weight: .bold); edAutoBtn.layer.cornerRadius = 5; edAutoBtn.contentEdgeInsets = UIEdgeInsets(top: 4, left: 8, bottom: 4, right: 8); edAutoBtn.addTarget(self, action: #selector(onAutoFireToggle), for: .touchUpInside)
+        cRow.addArrangedSubview(UIView()); cRow.addArrangedSubview(edDotBtn); cRow.addArrangedSubview(edAutoBtn)
+        let chSliders = UIStackView(arrangedSubviews: [
+            makeSliderRow(edChSizeLbl, 4, 18, Float(hudConfig.crosshair.size), #selector(onChSize(_:))),
+            makeSliderRow(edChGapLbl, 1, 14, Float(hudConfig.crosshair.gap), #selector(onChGap(_:))),
+            makeSliderRow(edChThickLbl, 1, 4, Float(hudConfig.crosshair.thickness), #selector(onChThick(_:))),
+            makeSliderRow(edSensLbl, 0.4, 2.4, hudConfig.sensitivity, #selector(onSensChanged(_:))),
+        ]); chSliders.spacing = 10; chSliders.distribution = .fillEqually
+        let cMain = UIStackView(arrangedSubviews: [cRow, chSliders]); cMain.axis = .vertical; cMain.spacing = 8; cMain.translatesAutoresizingMaskIntoConstraints = false
+        editorPanelCrosshair.addSubview(cMain)
+
+        // Panel 3: Graphics
+        let pRow = UIStackView(); pRow.spacing = 5; pRow.alignment = .center
+        for (i, pr) in [GraphicsPreset.low, .medium, .high, .ultra].enumerated() {
+            let b = pill(pr.rawValue.uppercased(), i, #selector(onPresetTap(_:)))
+            pRow.addArrangedSubview(b); edPresetBtns[pr] = b
+        }
+        pRow.addArrangedSubview(UIView())
+        edFxBtn.titleLabel?.font = .systemFont(ofSize: 10, weight: .bold); edFxBtn.layer.cornerRadius = 5
+        edFxBtn.contentEdgeInsets = UIEdgeInsets(top: 5, left: 8, bottom: 5, right: 8); edFxBtn.addTarget(self, action: #selector(onFxToggle), for: .touchUpInside)
+        pRow.addArrangedSubview(edFxBtn)
+
+        let shRow = UIStackView(); shRow.spacing = 4; shRow.alignment = .center
+        let shLbl = UILabel(); shLbl.text = "Shadows"; shLbl.font = .systemFont(ofSize: 10, weight: .bold); shLbl.textColor = UIColor(hex: 0xA8A29E); shRow.addArrangedSubview(shLbl)
+        for (i, sq) in ShadowQuality.allCases.enumerated() {
+            let b = pill(sq.label, i, #selector(onShadowTap(_:)))
+            shRow.addArrangedSubview(b); edShadowBtns[sq] = b
+        }
+        shRow.addArrangedSubview(UIView())
+        let tdLbl = UILabel(); tdLbl.text = "Sun"; tdLbl.font = .systemFont(ofSize: 10, weight: .bold); tdLbl.textColor = UIColor(hex: 0xA8A29E); shRow.addArrangedSubview(tdLbl)
+        for (i, td) in TimeOfDay.allCases.enumerated() {
+            let b = pill(td.label, i, #selector(onTodTap(_:)))
+            shRow.addArrangedSubview(b); edTodBtns[td] = b
+        }
+
+        let gSl = UIStackView(arrangedSubviews: [
+            makeSliderRow(edResLbl, 0.5, 1.5, Float(hudConfig.graphics.resolutionScale), #selector(onResChanged(_:))),
+            makeSliderRow(edFovLbl, 65, 100, Float(hudConfig.graphics.fov), #selector(onFovChanged(_:))),
+            makeSliderRow(edExpLbl, 0.75, 1.4, Float(hudConfig.graphics.exposure), #selector(onExpChanged(_:))),
+            makeSliderRow(edFogLbl, 0, 1.5, Float(hudConfig.graphics.fogDensity), #selector(onFogChanged(_:))),
+            makeSliderRow(edReflLbl, 0.4, 1.6, Float(hudConfig.graphics.envIntensity), #selector(onReflChanged(_:))),
+        ]); gSl.spacing = 8; gSl.distribution = .fillEqually
+        let gMain = UIStackView(arrangedSubviews: [pRow, shRow, gSl]); gMain.axis = .vertical; gMain.spacing = 6; gMain.translatesAutoresizingMaskIntoConstraints = false
+        editorPanelGraphics.addSubview(gMain)
+
+        for p in [editorPanelLayout, editorPanelCrosshair, editorPanelGraphics] {
+            p.translatesAutoresizingMaskIntoConstraints = false; editorBottomCard.addSubview(p)
+            NSLayoutConstraint.activate([
+                p.topAnchor.constraint(equalTo: editorBottomCard.topAnchor, constant: 10),
+                p.bottomAnchor.constraint(equalTo: editorBottomCard.bottomAnchor, constant: -10),
+                p.leadingAnchor.constraint(equalTo: editorBottomCard.leadingAnchor, constant: 14),
+                p.trailingAnchor.constraint(equalTo: editorBottomCard.trailingAnchor, constant: -14),
+            ])
+        }
+        NSLayoutConstraint.activate([
+            lMain.topAnchor.constraint(equalTo: editorPanelLayout.topAnchor), lMain.bottomAnchor.constraint(equalTo: editorPanelLayout.bottomAnchor),
+            lMain.leadingAnchor.constraint(equalTo: editorPanelLayout.leadingAnchor), lMain.trailingAnchor.constraint(equalTo: editorPanelLayout.trailingAnchor),
+            cMain.topAnchor.constraint(equalTo: editorPanelCrosshair.topAnchor), cMain.bottomAnchor.constraint(equalTo: editorPanelCrosshair.bottomAnchor),
+            cMain.leadingAnchor.constraint(equalTo: editorPanelCrosshair.leadingAnchor), cMain.trailingAnchor.constraint(equalTo: editorPanelCrosshair.trailingAnchor),
+            gMain.topAnchor.constraint(equalTo: editorPanelGraphics.topAnchor), gMain.bottomAnchor.constraint(equalTo: editorPanelGraphics.bottomAnchor),
+            gMain.leadingAnchor.constraint(equalTo: editorPanelGraphics.leadingAnchor), gMain.trailingAnchor.constraint(equalTo: editorPanelGraphics.trailingAnchor),
+            editorTopBar.topAnchor.constraint(equalTo: editorOverlay.safeAreaLayoutGuide.topAnchor, constant: 8),
+            editorTopBar.centerXAnchor.constraint(equalTo: editorOverlay.centerXAnchor),
+            ts.topAnchor.constraint(equalTo: editorTopBar.topAnchor, constant: 4), ts.bottomAnchor.constraint(equalTo: editorTopBar.bottomAnchor, constant: -4),
+            ts.leadingAnchor.constraint(equalTo: editorTopBar.leadingAnchor, constant: 6), ts.trailingAnchor.constraint(equalTo: editorTopBar.trailingAnchor, constant: -6),
+            editorBottomCard.bottomAnchor.constraint(equalTo: editorOverlay.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            editorBottomCard.centerXAnchor.constraint(equalTo: editorOverlay.centerXAnchor),
+            editorBottomCard.widthAnchor.constraint(lessThanOrEqualTo: editorOverlay.widthAnchor, multiplier: 0.94),
+            editorBottomCard.widthAnchor.constraint(greaterThanOrEqualToConstant: 480),
+        ])
+        view.addSubview(editorOverlay)
+    }
+
+    private func refreshEditorUI() {
+        editorOverlay.backgroundColor = UIColor(white: 0, alpha: editorTab == .graphics ? 0.10 : 0.50)
+        for (t, b) in editorTabBtns {
+            let act = (t == editorTab)
+            b.backgroundColor = act ? UIColor(hex: 0xFBBF24) : .clear
+            b.setTitleColor(act ? UIColor(hex: 0x0C0A09) : UIColor(hex: 0xE7E5E4), for: .normal)
+        }
+        editorPanelLayout.isHidden = (editorTab != .layout)
+        editorPanelCrosshair.isHidden = (editorTab != .crosshair)
+        editorPanelGraphics.isHidden = (editorTab != .graphics)
+
+        if let lay = hudConfig.layout[selectedEditId.rawValue] {
+            edSelTitle.text = selectedEditId.label
+            edVisBtn.setTitle(lay.visible ? "Shown" : "Hidden", for: .normal)
+            edVisBtn.setTitleColor(lay.visible ? UIColor(hex: 0x4ADE80) : UIColor(hex: 0xF87171), for: .normal)
+            edScaleSl.value = Float(lay.scale); edScaleLbl.text = "Size \(Int((lay.scale * 100).rounded()))%"
+            edOpSl.value = Float(lay.opacity); edOpLbl.text = "Opacity \(Int((lay.opacity * 100).rounded()))%"
+        }
+        let ch = hudConfig.crosshair
+        for (hex, b) in edColorBtns { b.layer.borderColor = (hex == ch.colorHex ? UIColor.white : .clear).cgColor }
+        edDotBtn.setTitle("Center Dot", for: .normal); edDotBtn.backgroundColor = ch.dot ? UIColor(hex: 0xFBBF24) : UIColor(hex: 0x1E293B); edDotBtn.setTitleColor(ch.dot ? UIColor(hex: 0x0C0A09) : .white, for: .normal)
+        edAutoBtn.setTitle("Auto-Fire \(hudConfig.autoFire ? "ON" : "OFF")", for: .normal); edAutoBtn.backgroundColor = hudConfig.autoFire ? UIColor(hex: 0x34D399) : UIColor(hex: 0x1E293B); edAutoBtn.setTitleColor(hudConfig.autoFire ? UIColor(hex: 0x0C0A09) : .white, for: .normal)
+        edChSizeLbl.text = "Size \(Int(ch.size))"; edChGapLbl.text = "Gap \(Int(ch.gap))"; edChThickLbl.text = "Width \(Int(ch.thickness))"; edSensLbl.text = String(format: "Sens %.1fx", hudConfig.sensitivity)
+
+        let g = hudConfig.graphics
+        for (p, b) in edPresetBtns { b.backgroundColor = g.preset == p ? UIColor(hex: 0xFBBF24) : UIColor(hex: 0x1E293B); b.setTitleColor(g.preset == p ? UIColor(hex: 0x0C0A09) : .white, for: .normal) }
+        for (s, b) in edShadowBtns { b.backgroundColor = g.shadows == s ? UIColor(hex: 0xFBBF24) : UIColor(hex: 0x1E293B); b.setTitleColor(g.shadows == s ? UIColor(hex: 0x0C0A09) : .white, for: .normal) }
+        for (t, b) in edTodBtns { b.backgroundColor = g.timeOfDay == t ? UIColor(hex: 0xFBBF24) : UIColor(hex: 0x1E293B); b.setTitleColor(g.timeOfDay == t ? UIColor(hex: 0x0C0A09) : .white, for: .normal) }
+        edFxBtn.setTitle("FX & Dust \(g.effects ? "ON" : "OFF")", for: .normal); edFxBtn.backgroundColor = g.effects ? UIColor(hex: 0x34D399) : UIColor(hex: 0x1E293B); edFxBtn.setTitleColor(g.effects ? UIColor(hex: 0x0C0A09) : .white, for: .normal)
+        edResLbl.text = "Res \(Int((g.resolutionScale * 100).rounded()))%"
+        edFovLbl.text = "FOV \(Int(g.fov))°"
+        edExpLbl.text = String(format: "Exp %.2f", g.exposure)
+        edFogLbl.text = "Fog \(Int((g.fogDensity * 100).rounded()))%"
+        edReflLbl.text = "Refl \(Int((g.envIntensity * 100).rounded()))%"
+        updateCrosshairVisual(spread: 0)
+    }
+
+    private func applyHudLayout() {
+        let w = view.bounds.width, h = view.bounds.height
+        guard w > 10 && h > 10 else { return }
+        for id in HudElementId.allCases {
+            guard let v = hudViews[id], let lay = hudConfig.layout[id.rawValue] else { continue }
+            v.center = CGPoint(x: w * lay.x / 100, y: h * lay.y / 100)
+            v.transform = CGAffineTransform(scaleX: lay.scale, y: lay.scale)
+            v.alpha = (editorOpen && editorTab == .layout && !lay.visible) ? 0.28 : lay.opacity
+            v.isHidden = (editorOpen && editorTab != .layout) ? true : (editorOpen ? false : !lay.visible)
+            if editorOpen && editorTab == .layout {
+                v.layer.borderWidth = (id == selectedEditId) ? 2 : 1
+                v.layer.borderColor = (id == selectedEditId ? UIColor(hex: 0xFBBF24) : UIColor(white: 1, alpha: 0.28)).cgColor
+            } else if id != .joystick && id != .fire {
+                v.layer.borderWidth = 0
+            }
+        }
+        crosshairView.center = CGPoint(x: w * 0.5, y: h * 0.5)
+        hitMarkerView.center = crosshairView.center
+        topRightBar.frame = CGRect(x: w - view.safeAreaInsets.right - 132, y: view.safeAreaInsets.top + 10, width: 120, height: 36)
+        killFeedStack.frame = CGRect(x: w - view.safeAreaInsets.right - 220, y: view.safeAreaInsets.top + 52, width: 208, height: 110)
+        headshotLabel.frame = CGRect(x: w * 0.5 - 120, y: h * 0.22, width: 240, height: 34)
+    }
+
+    private func updateOverlayVisibility() {
+        menuOverlay.isHidden = (phase != .menu || editorOpen)
+        roundEndOverlay.isHidden = (phase != .roundEnd)
+        pauseOverlay.isHidden = (phase != .paused || editorOpen)
+        endOverlay.isHidden = (phase != .victory && phase != .defeat)
+        editorOverlay.isHidden = !editorOpen
+        hudContainer.isHidden = (editorOpen ? (editorTab != .layout) : (phase != .playing && phase != .roundEnd))
+        topRightBar.isHidden = hudContainer.isHidden || editorOpen
+        crosshairView.isHidden = (!editorOpen && phase != .playing) || (editorOpen && editorTab == .graphics)
+        if phase == .paused { pauseStatsLabel.text = "K \(kills)  ·  D \(deaths)  ·  HS \(headshots)" }
+        if phase == .roundEnd { roundEndTitle.text = roundResultText; roundEndScore.text = "CT \(ctScore) · T \(tScore)" }
+        if phase == .victory || phase == .defeat {
+            endTitle.text = phase == .victory ? "VICTORY" : "DEFEAT"
+            endTitle.textColor = phase == .victory ? UIColor(hex: 0xFCD34D) : UIColor(hex: 0xF87171)
+            endKLabel.text = "\(kills)"; endHSLabel.text = "\(headshots)"; endDLabel.text = "\(deaths)"
+        }
+        refreshMenuButtons()
+    }
+
+    private func updateCrosshairVisual(spread: Float) {
+        let ch = hudConfig.crosshair
+        let gap = ch.gap + (ch.dynamic && !editorOpen ? CGFloat(spread) * 14 : 0)
+        let col = UIColor(hex: ch.colorHex), c: CGFloat = 32
+        crossBars[0].frame = CGRect(x: c - ch.thickness/2, y: c - gap - ch.size, width: ch.thickness, height: ch.size)
+        crossBars[1].frame = CGRect(x: c - ch.thickness/2, y: c + gap, width: ch.thickness, height: ch.size)
+        crossBars[2].frame = CGRect(x: c - gap - ch.size, y: c - ch.thickness/2, width: ch.size, height: ch.thickness)
+        crossBars[3].frame = CGRect(x: c + gap, y: c - ch.thickness/2, width: ch.size, height: ch.thickness)
+        for v in crossBars { v.backgroundColor = col }
+        let dsz = max(2, ch.thickness + 1)
+        crossDot.isHidden = !ch.dot; crossDot.backgroundColor = col; crossDot.layer.cornerRadius = dsz / 2
+        crossDot.frame = CGRect(x: c - dsz/2, y: c - dsz/2, width: dsz, height: dsz)
+    }
+
+    private func renderHUD(_ s: HudSnapshot) {
+        updateOverlayVisibility()
+        ctValLabel.text = "\(s.mode == .rounds ? s.ctScore : s.kills)"
+        tValLabel.text = "\(s.mode == .rounds ? s.tScore : s.enemiesAlive)"
+        timerLabel.text = s.mode == .practice ? "AIM" : String(format: "%d:%02d", s.timerSeconds / 60, s.timerSeconds % 60)
+        roundSubLabel.text = s.mode == .rounds ? "R\(s.round)/\(s.maxRounds)" : (s.mode == .deathmatch ? "/\(s.targetKills)" : "RANGE")
+        zoneLabel.text = s.zoneLabel; cashLabel.text = "$\(s.cash)"
+        hpValLabel.text = "\(s.hp)"; hpValLabel.textColor = s.hp > 50 ? .white : (s.hp > 25 ? UIColor(hex: 0xFCD34D) : UIColor(hex: 0xF87171))
+        armorValLabel.text = "\(s.armor)"
+        let spec = kWeapons[s.weaponId]!
+        ammoPill.isHidden = spec.isMelee; ammoNameLabel.text = spec.shortName
+        ammoCurLabel.isHidden = s.isReloading; ammoResLabel.isHidden = s.isReloading; reloadBar.isHidden = !s.isReloading
+        if s.isReloading { reloadBar.progress = s.reloadProgress }
+        else { ammoCurLabel.text = "\(s.ammo)"; ammoResLabel.text = "/ \(s.reserve)"; ammoCurLabel.textColor = s.ammo <= max(2, spec.magSize / 4) ? UIColor(hex: 0xF87171) : .white }
+        for (wid, b) in weaponButtons {
+            let act = (wid == s.weaponId)
+            b.backgroundColor = act ? UIColor(hex: 0xFBBF24) : UIColor(hex: 0x1C1917, alpha: 0.78)
+            b.setTitleColor(act ? UIColor(hex: 0x0C0A09) : UIColor(hex: 0xE7E5E4), for: .normal)
+        }
+        radarView.playerX = s.playerX; radarView.playerZ = s.playerZ; radarView.playerYaw = s.playerYaw; radarView.blips = s.blips; radarView.setNeedsDisplay()
+        let isScoped = spec.hasScope && s.zoomStage > 0
+        scopeOverlay.isHidden = !isScoped; scopeOverlay.zoomStage = s.zoomStage
+        if !editorOpen { crosshairView.isHidden = isScoped || s.phase != .playing }
+        updateCrosshairVisual(spread: s.spreadVisual)
+        hitMarkerView.alpha = CGFloat(s.hitMarkerAlpha)
+        for sub in hitMarkerView.subviews { sub.backgroundColor = s.hitMarkerHeadshot ? UIColor(hex: 0xFACC15) : UIColor(hex: 0xF8FAFC) }
+        damageFlashView.backgroundColor = UIColor(hex: 0xC81C1C, alpha: CGFloat(s.damageFlash * 0.28))
+        damageArc.intensity = CGFloat(s.damageFlash); damageArc.angle = CGFloat(s.damageAngle); damageArc.setNeedsDisplay()
+        headshotLabel.alpha = CGFloat(min(1, s.headshotBanner))
+        for v in killFeedStack.arrangedSubviews { killFeedStack.removeArrangedSubview(v); v.removeFromSuperview() }
+        for k in s.killFeed {
+            let l = UILabel(); l.font = .systemFont(ofSize: 10, weight: .bold)
+            l.text = "  \(k.killer) [\(k.weapon)\(k.headshot ? " ⌖" : "")] \(k.victim)  "
+            l.textColor = k.isPlayerKill ? UIColor(hex: 0x7DD3FC) : UIColor(hex: 0xFCA5A5)
+            l.backgroundColor = k.isPlayerKill ? UIColor(red: 12/255, green: 22/255, blue: 32/255, alpha: 0.82) : UIColor(red: 38/255, green: 14/255, blue: 14/255, alpha: 0.82)
+            l.layer.cornerRadius = 4; l.clipsToBounds = true; killFeedStack.addArrangedSubview(l)
+        }
+    }
+
+    // MARK: - Multi-Touch Look + Joystick + HUD Editor Drag
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for t in touches {
+            let p = t.location(in: view)
+            if editorOpen && editorTab == .layout {
+                for id in HudElementId.allCases {
+                    if let v = hudViews[id], v.frame.contains(p) {
+                        selectedEditId = id; editDragStartCenter = v.center; editDragStartTouch = p; lookTouch = t
+                        refreshEditorUI(); applyHudLayout(); return
+                    }
+                }
+                continue
+            }
+            if phase != .playing || editorOpen { continue }
+            if stickBase.frame.insetBy(dx: -24, dy: -24).contains(p) && stickTouch == nil { stickTouch = t; stickOrigin = stickBase.center }
+            else if lookTouch == nil { lookTouch = t }
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for t in touches {
+            let p = t.location(in: view)
+            if editorOpen && editorTab == .layout && t == lookTouch, let v = hudViews[selectedEditId] {
+                let nc = CGPoint(x: max(20, min(view.bounds.width - 20, editDragStartCenter.x + (p.x - editDragStartTouch.x))),
+                                 y: max(20, min(view.bounds.height - 20, editDragStartCenter.y + (p.y - editDragStartTouch.y))))
+                v.center = nc
+                hudConfig.layout[selectedEditId.rawValue]?.x = max(4, min(96, nc.x / view.bounds.width * 100))
+                hudConfig.layout[selectedEditId.rawValue]?.y = max(4, min(96, nc.y / view.bounds.height * 100))
+                continue
+            }
+            if t == stickTouch {
+                let maxR: CGFloat = 40, dx = p.x - stickOrigin.x, dy = p.y - stickOrigin.y
+                let dist = hypot(dx, dy), sc = dist > maxR ? maxR / dist : 1
+                let nx = dx * sc, ny = dy * sc
+                stickKnob.center = CGPoint(x: stickBase.bounds.midX + nx, y: stickBase.bounds.midY + ny)
+                stateLock.lock(); moveInput = CGPoint(x: nx / maxR, y: -ny / maxR); stateLock.unlock()
+            } else if t == lookTouch {
+                let prev = t.previousLocation(in: view), dx = Float(p.x - prev.x), dy = Float(p.y - prev.y)
+                stateLock.lock()
+                let s = 0.0046 * (zoomStage == 2 ? 0.25 : (zoomStage == 1 ? 0.52 : 1)) * hudConfig.sensitivity
+                yaw -= dx * s; pitch = clampF(pitch - dy * s, -1.35, 1.35)
+                swayX = clampF(swayX - dx * 0.0007, -0.025, 0.025); swayY = clampF(swayY + dy * 0.0007, -0.02, 0.02)
+                stateLock.unlock()
+            }
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for t in touches {
+            if t == stickTouch {
+                stickTouch = nil; stickKnob.center = CGPoint(x: stickBase.bounds.midX, y: stickBase.bounds.midY)
+                stateLock.lock(); moveInput = .zero; stateLock.unlock()
+            }
+            if t == lookTouch { lookTouch = nil }
+        }
+    }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { touchesEnded(touches, with: event) }
+
+    // MARK: - Selectors
+
+    @objc private func onSelectMode(_ b: UIButton) { selectedMode = GameMode.allCases[b.tag]; refreshMenuButtons() }
+    @objc private func onPlayTap() { startGame(selectedMode) }
+    @objc private func onRestartTap() { startGame(mode) }
+    @objc private func onPauseTap() { stateLock.lock(); if phase == .playing { phase = .paused; isFiring = false }; stateLock.unlock(); updateOverlayVisibility() }
+    @objc private func onResumeTap() { stateLock.lock(); if phase == .paused { phase = .playing }; stateLock.unlock(); updateOverlayVisibility() }
+    @objc private func onReturnMenu() { stateLock.lock(); phase = .menu; isFiring = false; zoomStage = 0; stateLock.unlock(); editorOpen = false; updateOverlayVisibility() }
+    @objc private func onFireDown() { stateLock.lock(); isFiring = true; tryFire(); stateLock.unlock() }
+    @objc private func onFireUp() { stateLock.lock(); isFiring = false; stateLock.unlock() }
+    @objc private func onScope() { stateLock.lock(); if let s = kWeapons[weaponId], !s.isMelee { zoomStage = s.hasScope ? ((zoomStage + 1) % 3) : (zoomStage == 0 ? 1 : 0); sound.playClick(freq: 1500, vol: 0.16) }; stateLock.unlock() }
+    @objc private func onReload() { stateLock.lock(); triggerReload(); stateLock.unlock() }
+    @objc private func onJump() { stateLock.lock(); if grounded { playerVel.y = 7.4; grounded = false; isCrouching = false }; stateLock.unlock() }
+    @objc private func onCrouch() { stateLock.lock(); isCrouching.toggle(); stateLock.unlock() }
+    @objc private func onWeaponTap(_ b: UIButton) { stateLock.lock(); selectWeapon(WeaponId.allCases[b.tag]); stateLock.unlock() }
+    @objc private func onToggleMute() { sound.muted.toggle(); muteBtn.setImage(UIImage(systemName: sound.muted ? "speaker.slash.fill" : "speaker.wave.2.fill"), for: .normal) }
+    @objc private func onOpenHudEdit() { openEditor(.layout) }
+    @objc private func onOpenGraphics() { openEditor(.graphics) }
+    @objc private func onCloseEditor() { closeEditor() }
+    @objc private func onEditorTab(_ b: UIButton) { if let t = EditorTab(rawValue: b.tag) { editorTab = t; refreshEditorUI(); updateOverlayVisibility(); applyHudLayout() } }
+    @objc private func onEdToggleVis() { hudConfig.layout[selectedEditId.rawValue]?.visible.toggle(); refreshEditorUI(); applyHudLayout() }
+    @objc private func onResetHud() { hudConfig = .makeDefault(); hudConfig.save(); stateLock.lock(); applyGraphicsConfig(hudConfig.graphics); stateLock.unlock(); refreshEditorUI(); applyHudLayout() }
+    @objc private func onEdScale(_ s: UISlider) { hudConfig.layout[selectedEditId.rawValue]?.scale = CGFloat(s.value); edScaleLbl.text = "Size \(Int((s.value * 100).rounded()))%"; applyHudLayout() }
+    @objc private func onEdOpacity(_ s: UISlider) { hudConfig.layout[selectedEditId.rawValue]?.opacity = CGFloat(s.value); edOpLbl.text = "Opacity \(Int((s.value * 100).rounded()))%"; applyHudLayout() }
+    @objc private func onChColor(_ b: UIButton) { hudConfig.crosshair.colorHex = b.tag; refreshEditorUI() }
+    @objc private func onChDot() { hudConfig.crosshair.dot.toggle(); refreshEditorUI() }
+    @objc private func onAutoFireToggle() { hudConfig.autoFire.toggle(); refreshEditorUI() }
+    @objc private func onChSize(_ s: UISlider) { hudConfig.crosshair.size = CGFloat(s.value.rounded()); edChSizeLbl.text = "Size \(Int(hudConfig.crosshair.size))"; updateCrosshairVisual(spread: 0) }
+    @objc private func onChGap(_ s: UISlider) { hudConfig.crosshair.gap = CGFloat(s.value.rounded()); edChGapLbl.text = "Gap \(Int(hudConfig.crosshair.gap))"; updateCrosshairVisual(spread: 0) }
+    @objc private func onChThick(_ s: UISlider) { hudConfig.crosshair.thickness = CGFloat(s.value.rounded()); edChThickLbl.text = "Width \(Int(hudConfig.crosshair.thickness))"; updateCrosshairVisual(spread: 0) }
+    @objc private func onSensChanged(_ s: UISlider) { hudConfig.sensitivity = s.value; edSensLbl.text = String(format: "Sens %.1fx", s.value) }
+    @objc private func onPresetTap(_ b: UIButton) { let ps: [GraphicsPreset] = [.low, .medium, .high, .ultra]; stateLock.lock(); applyGraphicsConfig(.forPreset(ps[b.tag])); stateLock.unlock(); refreshEditorUI() }
+    @objc private func onShadowTap(_ b: UIButton) { var g = hudConfig.graphics; g.shadows = ShadowQuality.allCases[b.tag]; g.preset = .custom; stateLock.lock(); applyGraphicsConfig(g); stateLock.unlock(); refreshEditorUI() }
+    @objc private func onTodTap(_ b: UIButton) { var g = hudConfig.graphics; g.timeOfDay = TimeOfDay.allCases[b.tag]; g.preset = .custom; stateLock.lock(); applyGraphicsConfig(g); stateLock.unlock(); refreshEditorUI() }
+    @objc private func onFxToggle() { var g = hudConfig.graphics; g.effects.toggle(); g.preset = .custom; stateLock.lock(); applyGraphicsConfig(g); stateLock.unlock(); refreshEditorUI() }
+    @objc private func onResChanged(_ s: UISlider) { var g = hudConfig.graphics; g.resolutionScale = CGFloat(s.value); g.preset = .custom; stateLock.lock(); applyGraphicsConfig(g); stateLock.unlock(); edResLbl.text = "Res \(Int((s.value * 100).rounded()))%" }
+    @objc private func onFovChanged(_ s: UISlider) { var g = hudConfig.graphics; g.fov = CGFloat(s.value.rounded()); g.preset = .custom; hudConfig.graphics = g; edFovLbl.text = "FOV \(Int(g.fov))°" }
+    @objc private func onExpChanged(_ s: UISlider) { var g = hudConfig.graphics; g.exposure = CGFloat(s.value); g.preset = .custom; stateLock.lock(); applyGraphicsConfig(g); stateLock.unlock(); edExpLbl.text = String(format: "Exp %.2f", s.value) }
+    @objc private func onFogChanged(_ s: UISlider) { var g = hudConfig.graphics; g.fogDensity = CGFloat(s.value); g.preset = .custom; stateLock.lock(); applyGraphicsConfig(g); stateLock.unlock(); edFogLbl.text = "Fog \(Int((s.value * 100).rounded()))%" }
+    @objc private func onReflChanged(_ s: UISlider) { var g = hudConfig.graphics; g.envIntensity = CGFloat(s.value); g.preset = .custom; stateLock.lock(); applyGraphicsConfig(g); stateLock.unlock(); edReflLbl.text = "Refl \(Int((s.value * 100).rounded()))%" }
+}
