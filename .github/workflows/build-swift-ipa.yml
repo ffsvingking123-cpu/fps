@@ -1,0 +1,45 @@
+name: Build Unsigned iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen and Generate Project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Archive Unsigned
+        run: |
+          xcodebuild archive \
+            -project Sandstrike.xcodeproj \
+            -scheme Sandstrike \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Sandstrike.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ENTITLEMENTS="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/Sandstrike.xcarchive/Products/Applications/*.app Payload/
+          zip -r Sandstrike-unsigned.ipa Payload
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sandstrike-unsigned-ipa
+          path: Sandstrike-unsigned.ipa
